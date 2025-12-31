@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Remote Message Dashboard</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <style>
+        body { font-family: -apple-system, sans-serif; display: flex; flex-direction: column; align-items: center; padding: 20px; background-color: #f0f2f5; }
+        #loginSection, #messageSection { background: white; padding: 20px; border-radius: 15px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); width: 90%; max-width: 400px; }
+        input, textarea { width: 100%; border-radius: 8px; border: 1px solid #ccc; padding: 12px; font-size: 16px; margin-bottom: 15px; box-sizing: border-box; }
+        button { width: 100%; background-color: #007AFF; color: white; border: none; padding: 15px; border-radius: 10px; font-size: 18px; font-weight: bold; cursor: pointer; }
+        .hidden { display: none; }
+        h2 { color: #1c1c1e; }
+    </style>
+</head>
+<body>
+    <h2>Message Dashboard</h2>
+
+    <div id="loginSection">
+        <input type="email" id="email" placeholder="Admin Email">
+        <input type="password" id="password" placeholder="Password">
+        <button onclick="login()">Login</button>
+    </div>
+
+    <div id="messageSection" class="hidden">
+        <textarea id="msgInput" placeholder="Type message for the widget..."></textarea>
+        <button onclick="send()">Update Widget</button>
+        <p style="text-align:center"><a href="#" onclick="logout()" style="color: #8e8e93; text-decoration: none;">Logout</a></p>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { getDatabase, ref, set } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+        // --- CONFIGURATION START ---
+        // Replace the values below with your Firebase Project settings
+        const firebaseConfig = {
+          apiKey: "YOUR_API_KEY_HERE",
+          authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+          databaseURL: "https://YOUR_PROJECT_ID-default-rtdb.firebaseio.com",
+          projectId: "YOUR_PROJECT_ID",
+          storageBucket: "YOUR_PROJECT_ID.appspot.com",
+          messagingSenderId: "YOUR_SENDER_ID",
+          appId: "YOUR_APP_ID"
+        };
+        // --- CONFIGURATION END ---
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getDatabase(app);
+
+        const loginSection = document.getElementById('loginSection');
+        const messageSection = document.getElementById('messageSection');
+
+        // Check if user is logged in
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                loginSection.classList.add('hidden');
+                messageSection.classList.remove('hidden');
+            } else {
+                loginSection.classList.remove('hidden');
+                messageSection.classList.add('hidden');
+            }
+        });
+
+        // Authentication Logic
+        window.login = () => {
+            const e = document.getElementById('email').value;
+            const p = document.getElementById('password').value;
+            signInWithEmailAndPassword(auth, e, p).catch(err => alert(err.message));
+        };
+
+        window.logout = () => signOut(auth);
+
+        // Send Message to Database
+        window.send = () => {
+            const text = document.getElementById('msgInput').value;
+            if (text) {
+                set(ref(db, 'message'), text)
+                    .then(() => {
+                        alert("Widget Updated!");
+                        document.getElementById('msgInput').value = ""; // Clear input
+                    })
+                    .catch(err => alert("Error: " + err.message));
+            }
+        };
+    </script>
+</body>
+</html>
